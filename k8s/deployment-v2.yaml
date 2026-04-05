@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: goal-tracker-v2
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: goal-tracker-v2
+  template:
+    metadata:
+      labels:
+        app: goal-tracker-v2
+    spec:
+      containers:
+      - name: goal-tracker-v2
+        image: 23mis0383/goal-tracker:v2
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 3000
