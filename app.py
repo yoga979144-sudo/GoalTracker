@@ -10,7 +10,7 @@ def home():
     return '''
     <html>
     <head>
-        <title>Goal Tracker V2</title>
+        <title>Goal Tracker V3</title>
         <style>
             body { font-family: Arial; max-width: 600px; margin: 50px auto; background: #f0f4ff; padding: 20px; }
             h1 { color: #2563eb; }
@@ -22,8 +22,8 @@ def home():
         </style>
     </head>
     <body>
-        <h1>Goal Tracker <span class="badge">V2 - ADD + UPDATE</span></h1>
-        <p class="roll">Roll No: 23MIS0383 | Feature: Create Goal + Modify Goal</p>
+        <h1>Goal Tracker <span class="badge">V3 - ADD + UPDATE + PROGRESS </span></h1>
+        <p class="roll">Roll No: 23MIS0383 | Feature: Create Goal + Modify Goal + Show Progress</p>
         <input type="text" id="goalInput" placeholder="Type your goal here..."/>
         <button onclick="addGoal()">Add Goal</button>
         <div id="goalsList"></div>
@@ -41,6 +41,15 @@ def home():
                     input.value = "";
                     loadGoals();
                 }
+            }
+            async function addProgress(id, current) {
+                const newProgress = Math.min(100, current + 20);
+                await fetch("/goals/" + id, {
+                    method: "PUT",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({progress: newProgress})
+                });
+                loadGoals();
             }
             async function editGoal(id, oldTitle) {
                 const newTitle = prompt("Edit your goal:", oldTitle);
@@ -61,7 +70,17 @@ def home():
                     return;
                 }
                 div.innerHTML = "<h3>My Goals (" + data.length + "):</h3>" +
-                    data.map(g => '<div class="goal-card" style="display:flex;justify-content:space-between;align-items:center;"><span>Goal: ' + g.title + '</span><button onclick="editGoal(' + g.id + ',\'' + g.title + '\')" style="background:#f59e0b;color:white;border:none;padding:6px 12px;border-radius:5px;cursor:pointer;">Edit</button></div>').join("");
+                    data.map(g => {
+                        const isDone = g.progress >= 100;
+                        return '<div class="goal-card" style="border-left:4px solid ' + (isDone ? '#16a34a' : '#2563eb') + ';background:white;padding:15px;margin:8px 0;border-radius:8px;">' +
+                            '<strong>Goal: ' + g.title + (isDone ? ' DONE!' : '') + '</strong>' +
+                            '<div style="background:#e9d5ff;border-radius:10px;height:20px;margin:8px 0;overflow:hidden;">' +
+                            '<div style="background:#9333ea;height:20px;width:' + g.progress + '%;border-radius:10px;text-align:center;color:white;font-size:12px;line-height:20px;">' + (g.progress > 10 ? g.progress + '%' : '') + '</div></div>' +
+                            '<small>Progress: ' + g.progress + '%</small><br><br>' +
+                            '<button onclick="editGoal(' + g.id + ',\'' + g.title + '\')" style="background:#f59e0b;color:white;border:none;padding:6px 12px;border-radius:5px;cursor:pointer;margin-right:5px;">Edit</button>' +
+                            (!isDone ? '<button onclick="addProgress(' + g.id + ',' + g.progress + ')" style="background:#16a34a;color:white;border:none;padding:6px 12px;border-radius:5px;cursor:pointer;">+20%</button>' : '') +
+                            '</div>';
+                    }).join("");
             }
             loadGoals();
         </script>
@@ -80,7 +99,8 @@ def add_goal():
         return jsonify({'error': 'Title is required'}), 400
     goal = {
         'id': int(time.time() * 1000),
-        'title': data['title']
+        'title': data['title'],
+        'progress': 0
     }
     goals.append(goal)
     return jsonify(goal), 201
