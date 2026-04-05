@@ -10,7 +10,7 @@ def home():
     return '''
     <html>
     <head>
-        <title>Goal Tracker V1</title>
+        <title>Goal Tracker V2</title>
         <style>
             body { font-family: Arial; max-width: 600px; margin: 50px auto; background: #f0f4ff; padding: 20px; }
             h1 { color: #2563eb; }
@@ -22,8 +22,8 @@ def home():
         </style>
     </head>
     <body>
-        <h1>Goal Tracker <span class="badge">V1 - ADD</span></h1>
-        <p class="roll">Roll No: 23MIS0383 | Feature: Create Goal</p>
+        <h1>Goal Tracker <span class="badge">V2 - ADD + UPDATE</span></h1>
+        <p class="roll">Roll No: 23MIS0383 | Feature: Create Goal + Modify Goal</p>
         <input type="text" id="goalInput" placeholder="Type your goal here..."/>
         <button onclick="addGoal()">Add Goal</button>
         <div id="goalsList"></div>
@@ -42,6 +42,16 @@ def home():
                     loadGoals();
                 }
             }
+            async function editGoal(id, oldTitle) {
+                const newTitle = prompt("Edit your goal:", oldTitle);
+                if (!newTitle || newTitle === oldTitle) return;
+                await fetch("/goals/" + id, {
+                    method: "PUT",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({title: newTitle})
+                });
+                loadGoals();
+            }
             async function loadGoals() {
                 const res = await fetch("/goals");
                 const data = await res.json();
@@ -51,7 +61,7 @@ def home():
                     return;
                 }
                 div.innerHTML = "<h3>My Goals (" + data.length + "):</h3>" +
-                    data.map(g => '<div class="goal-card">Goal: ' + g.title + '</div>').join("");
+                    data.map(g => '<div class="goal-card" style="display:flex;justify-content:space-between;align-items:center;"><span>Goal: ' + g.title + '</span><button onclick="editGoal(' + g.id + ',\'' + g.title + '\')" style="background:#f59e0b;color:white;border:none;padding:6px 12px;border-radius:5px;cursor:pointer;">Edit</button></div>').join("");
             }
             loadGoals();
         </script>
@@ -75,5 +85,16 @@ def add_goal():
     goals.append(goal)
     return jsonify(goal), 201
 
+@app.route('/goals/<int:goal_id>', methods=['PUT'])
+def update_goal(goal_id):
+    goal = next((g for g in goals if g['id'] == goal_id), None)
+    if not goal:
+        return jsonify({'error': 'Goal not found'}), 404
+    data = request.get_json()
+    if 'title' in data:
+        goal['title'] = data['title']
+    if 'progress' in data:
+        goal['progress'] = data['progress']
+    return jsonify(goal)
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=3000, debug=False)
